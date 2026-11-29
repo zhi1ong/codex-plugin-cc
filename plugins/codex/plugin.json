@@ -1,0 +1,25 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "codex",
+  "displayName": "Codex",
+  "version": "1.0.6",
+  "description": "Use your local Codex CLI from Antigravity to run code reviews, adversarial reviews, and delegated coding tasks.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Run /codex-review on my current uncommitted changes",
+    "Run /codex-adversarial-review --base main to challenge my design choices",
+    "Run /codex-setup to verify local Codex CLI and authentication"
+  ],
+  "author": {
+    "name": "OpenAI"
+  },
+  "repository": "https://github.com/zhi1ong/codex-plugin-cc",
+  "license": "Apache-2.0",
+  "keywords": [
+    "codex",
+    "openai",
+    "code-review",
+    "adversarial-review",
+    "rescue"
+  ]
+}
