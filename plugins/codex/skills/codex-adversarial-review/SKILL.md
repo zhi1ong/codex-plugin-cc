@@ -3,8 +3,8 @@ name: codex-adversarial-review
 description: >-
   Run a steerable read-only Codex review that challenges implementation
   approach, design choices, tradeoffs, and failure modes. Supports --wait,
-  --background, --base <ref>, --scope auto|working-tree|branch, and custom focus
-  text.
+  --background, --base <ref>, --scope auto|working-tree|branch, --lang
+  <language>, and custom focus text.
 disable-model-invocation: true
 ---
 
@@ -42,12 +42,17 @@ Inspect any arguments and focus text the user provided with `/codex-adversarial-
      - `Wait for results`
      - `Run in background`
 
+## Argument handling
+
+- Preserve the user's flags (`--base`, `--scope`, `--wait`, `--background`, `--lang`) and focus text verbatim.
+- Language matching: if the user explicitly passed `--lang <language>`, preserve it as-is. Otherwise, if the user explicitly requested a specific output language in their message, pass that via `--lang <language>`. Otherwise, if the user's current conversation language is not English (for example Simplified Chinese), automatically pass `--lang <language>` (e.g. `--lang zh-CN`) before any user flags or focus text so Codex writes the adversarial review directly in the user's language.
+
 ## Foreground flow
 
 Run via `run_command` (`WaitMsBeforeAsync: 10000`, `NotificationTimeoutSeconds: 600`):
 
 ```bash
-node "<plugin-root>/scripts/codex-companion.mjs" adversarial-review <user-args-and-focus>
+node "<plugin-root>/scripts/codex-companion.mjs" adversarial-review [--lang <language>] <user-args-and-focus>
 ```
 
 - If `run_command` backgrounds automatically while Codex is still reviewing, stop calling tools and wait for the completion notification. Once complete, return the full output verbatim.
@@ -59,7 +64,7 @@ node "<plugin-root>/scripts/codex-companion.mjs" adversarial-review <user-args-a
 Launch via `run_command` (`WaitMsBeforeAsync: 500`, `NotificationTimeoutSeconds: 600`):
 
 ```bash
-node "<plugin-root>/scripts/codex-companion.mjs" adversarial-review --background <user-args-and-focus>
+node "<plugin-root>/scripts/codex-companion.mjs" adversarial-review --background [--lang <language>] <user-args-and-focus>
 ```
 
 - Do not wait or poll in a loop after launching.

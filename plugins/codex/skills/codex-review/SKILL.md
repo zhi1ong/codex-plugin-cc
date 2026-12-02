@@ -2,8 +2,8 @@
 name: codex-review
 description: >-
   Run a read-only Codex code review against local git state (uncommitted
-  changes or a base branch). Supports --wait, --background, --base <ref>, and
-  --scope auto|working-tree|branch.
+  changes or a base branch). Supports --wait, --background, --base <ref>,
+  --scope auto|working-tree|branch, and --lang <language>.
 disable-model-invocation: true
 ---
 
@@ -24,7 +24,7 @@ Resolve `../../scripts/codex-companion.mjs` relative to the absolute path of thi
 
 ## Execution mode rules
 
-Inspect any arguments the user provided with `/codex-review` (such as `--wait`, `--background`, `--base <ref>`, `--scope auto|working-tree|branch`):
+Inspect any arguments the user provided with `/codex-review` (such as `--wait`, `--background`, `--base <ref>`, `--scope auto|working-tree|branch`, `--lang <language>`):
 
 1. If the user passed `--wait`, do not ask. Run in the foreground.
 2. If the user passed `--background`, do not ask. Run in the background.
@@ -42,15 +42,16 @@ Inspect any arguments the user provided with `/codex-review` (such as `--wait`, 
 
 ## Argument handling
 
-- Preserve the user's flags (`--base`, `--scope`, `--wait`, `--background`) exactly.
-- Do not add extra review instructions or rewrite the user's intent.
+- Preserve the user's flags (`--base`, `--scope`, `--wait`, `--background`, `--lang`) exactly.
+- Language matching: if the user explicitly passed `--lang <language>`, preserve it as-is. Otherwise, if the user explicitly requested a specific output language in their message, pass that via `--lang <language>`. Otherwise, if the user's current conversation language is not English (for example Simplified Chinese), automatically pass `--lang <language>` (e.g. `--lang zh-CN`) before `<user-args>` when invoking `codex-companion.mjs` so Codex writes the review directly in the user's language.
+- Apart from passing `--lang` to match the user's language, do not add extra review instructions or rewrite the user's intent.
 
 ## Foreground flow
 
 Run via `run_command` (`WaitMsBeforeAsync: 10000`, `NotificationTimeoutSeconds: 600`):
 
 ```bash
-node "<plugin-root>/scripts/codex-companion.mjs" review <user-args>
+node "<plugin-root>/scripts/codex-companion.mjs" review [--lang <language>] <user-args>
 ```
 
 - If `run_command` backgrounds automatically while Codex is still reviewing, stop calling tools and wait for the completion notification. Once complete, read the full output and return it verbatim.
@@ -62,7 +63,7 @@ node "<plugin-root>/scripts/codex-companion.mjs" review <user-args>
 Launch via `run_command` (`WaitMsBeforeAsync: 500`, `NotificationTimeoutSeconds: 600`):
 
 ```bash
-node "<plugin-root>/scripts/codex-companion.mjs" review --background <user-args>
+node "<plugin-root>/scripts/codex-companion.mjs" review --background [--lang <language>] <user-args>
 ```
 
 - Do not wait or poll in a loop after launching.

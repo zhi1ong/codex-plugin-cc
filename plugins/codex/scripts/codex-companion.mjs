@@ -72,8 +72,8 @@ function printUsage() {
     [
       "Usage:",
       "  node scripts/codex-companion.mjs setup [--json]",
-      "  node scripts/codex-companion.mjs review [--wait|--background] [--base <ref>] [--scope <auto|working-tree|branch>]",
-      "  node scripts/codex-companion.mjs adversarial-review [--wait|--background] [--base <ref>] [--scope <auto|working-tree|branch>] [focus text]",
+      "  node scripts/codex-companion.mjs review [--wait|--background] [--base <ref>] [--scope <auto|working-tree|branch>] [--lang <language>]",
+      "  node scripts/codex-companion.mjs adversarial-review [--wait|--background] [--base <ref>] [--scope <auto|working-tree|branch>] [--lang <language>] [focus text]",
       "  node scripts/codex-companion.mjs task [--background] [--write] [--resume-last|--resume|--fresh] [--model <model|spark>] [--effort <none|minimal|low|medium|high|xhigh>] [prompt]",
       "  node scripts/codex-companion.mjs status [job-id] [--all] [--json]",
       "  node scripts/codex-companion.mjs result [job-id] [--json]",
@@ -212,6 +212,36 @@ async function handleSetup(argv) {
   outputResult(options.json ? finalReport : renderSetupReport(finalReport), options.json);
 }
 
+function normalizeReviewLanguage(lang) {
+  if (lang === undefined || lang === null) {
+    return null;
+  }
+  const normalized = String(lang).trim();
+  if (!normalized) {
+    throw new Error("`--lang` requires a non-empty language value (for example `--lang zh-CN`).");
+  }
+  if (normalized.startsWith("-")) {
+    throw new Error(`Invalid \`--lang\` value "${lang}". Pass a language name or tag (for example \`--lang zh-CN\`).`);
+  }
+  if (/[\r\n\u0000-\u001f\u007f]/.test(normalized) || normalized.length > 64) {
+    throw new Error(
+      `Invalid \`--lang\` value "${shorten(normalized, 32)}". Use a concise single-line language name or tag (for example \`--lang zh-CN\`).`
+    );
+  }
+  return normalized;
+}
+
+function buildReviewLanguageInstructions(lang, structured = false) {
+  const normalized = normalizeReviewLanguage(lang);
+  if (!normalized) {
+    return null;
+  }
+  if (structured) {
+    return `Write all natural-language review fields (\`summary\`, \`findings[].title\`, \`findings[].body\`, \`findings[].recommendation\`, \`next_steps\`) in ${normalized}. Keep JSON keys, enum values (\`verdict\`, \`severity\`), file paths, line numbers, code identifiers, and commands unchanged.`;
+  }
+  return `Write all natural-language review text (finding titles, bodies, and overall explanations/summaries) in ${normalized}. Keep the required JSON output format, JSON keys, fixed verdict/status strings (such as \`overall_correctness\`), priority tags (such as \`[P0]\`–\`[P3]\`), file paths, line numbers, code identifiers, and commands unchanged.`;
+}
+
 function buildAdversarialReviewPrompt(context, focusText) {
   const template = loadPromptTemplate(ROOT_DIR, "adversarial-review");
   return interpolateTemplate(template, {
@@ -344,6 +374,7 @@ async function executeReviewRun(request) {
     const result = await runAppServerReview(request.cwd, {
       target: reviewTarget,
       model: request.model,
+      developerInstructions: buildReviewLanguageInstructions(request.lang),
       onProgress: request.onProgress
     });
     const payload = {
@@ -385,6 +416,7 @@ async function executeReviewRun(request) {
   const result = await runAppServerTurn(context.repoRoot, {
     prompt,
     model: request.model,
+    developerInstructions: buildReviewLanguageInstructions(request.lang, true),
     sandbox: "read-only",
     outputSchema: readOutputSchema(REVIEW_SCHEMA),
     onProgress: request.onProgress
@@ -651,7 +683,7 @@ function enqueueBackgroundTask(cwd, job, request) {
 
 async function handleReviewCommand(argv, config) {
   const { options, positionals } = parseCommandInput(argv, {
-    valueOptions: ["base", "scope", "model", "cwd"],
+    valueOptions: ["base", "scope", "model", "cwd", "lang"],
     booleanOptions: ["json", "background", "wait"],
     aliasMap: {
       m: "model"
@@ -660,6 +692,7 @@ async function handleReviewCommand(argv, config) {
 
   const cwd = resolveCommandCwd(options);
   const workspaceRoot = resolveCommandWorkspace(options);
+  const lang = normalizeReviewLanguage(options.lang);
   const focusText = positionals.join(" ").trim();
   const target = resolveReviewTarget(cwd, {
     base: options.base,
@@ -684,6 +717,7 @@ async function handleReviewCommand(argv, config) {
         base: options.base,
         scope: options.scope,
         model: options.model,
+        lang,
         focusText,
         reviewName: config.reviewName,
         onProgress: progress

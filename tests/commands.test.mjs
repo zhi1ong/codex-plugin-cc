@@ -69,6 +69,7 @@ test("review skills enforce review-only behavior and use Antigravity tools", () 
     assert.match(content, /run_command/);
     assert.match(content, /git status --short --untracked-files=all/);
     assert.match(content, /git diff --shortstat/);
+    assert.match(content, /--lang/);
     assert.match(content, /verbatim/i);
     assert.match(content, /Do \*\*not\*\* fix issues/i);
   }

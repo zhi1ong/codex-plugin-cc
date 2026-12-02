@@ -54,13 +54,15 @@ function cleanCodexStderr(stderr) {
 
 /** @returns {ThreadStartParams} */
 function buildThreadParams(cwd, options = {}) {
+  const developerInstructions = typeof options.developerInstructions === "string" ? options.developerInstructions.trim() : "";
   return {
     cwd,
     model: options.model ?? null,
     approvalPolicy: options.approvalPolicy ?? "never",
     sandbox: options.sandbox ?? "read-only",
     serviceName: SERVICE_NAME,
-    ephemeral: options.ephemeral ?? true
+    ephemeral: options.ephemeral ?? true,
+    ...(developerInstructions ? { developerInstructions } : {})
   };
 }
 
@@ -634,8 +636,47 @@ async function withAppServer(cwd, fn) {
   }
 }
 
+async function resolveDeveloperInstructions(client, cwd, additionalInstructions) {
+  const extra = typeof additionalInstructions === "string" ? additionalInstructions.trim() : "";
+  if (!extra) {
+    return "";
+  }
+
+  let configured = "";
+  try {
+    const configResponse = await client.request("config/read", {
+      includeLayers: false,
+      cwd
+    });
+    const rawConfigured = configResponse?.config?.developer_instructions;
+    if (typeof rawConfigured === "string") {
+      configured = rawConfigured.trim();
+    }
+  } catch (error) {
+    if (
+      error?.rpcCode === BROKER_BUSY_RPC_CODE ||
+      error?.code === "ENOENT" ||
+      error?.code === "ECONNREFUSED"
+    ) {
+      throw error;
+    }
+  }
+
+  if (!configured || configured === extra) {
+    return extra;
+  }
+  return `${configured}\n\n${extra}`;
+}
+
 async function startThread(client, cwd, options = {}) {
-  const response = await client.request("thread/start", buildThreadParams(cwd, options));
+  const developerInstructions = await resolveDeveloperInstructions(client, cwd, options.developerInstructions);
+  const response = await client.request(
+    "thread/start",
+    buildThreadParams(cwd, {
+      ...options,
+      developerInstructions
+    })
+  );
   const threadId = response.thread.id;
   if (options.threadName) {
     try {
@@ -916,7 +957,8 @@ export async function runAppServerReview(cwd, options = {}) {
       model: options.model,
       sandbox: "read-only",
       ephemeral: true,
-      threadName: options.threadName
+      threadName: options.threadName,
+      developerInstructions: options.developerInstructions
     });
     const sourceThreadId = thread.thread.id;
     emitProgress(options.onProgress, `Thread ready (${sourceThreadId}).`, "starting", {
@@ -983,7 +1025,8 @@ export async function runAppServerTurn(cwd, options = {}) {
         model: options.model,
         sandbox: options.sandbox,
         ephemeral: options.persistThread ? false : true,
-        threadName: options.persistThread ? options.threadName : options.threadName ?? null
+        threadName: options.persistThread ? options.threadName : options.threadName ?? null,
+        developerInstructions: options.developerInstructions
       });
       threadId = response.thread.id;
     }

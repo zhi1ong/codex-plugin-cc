@@ -57,23 +57,24 @@ After installing, run `/codex-setup` in Antigravity to verify Codex CLI and auth
 
 ### `/codex-review`
 
-Runs a read-only Codex review on your current uncommitted changes or branch diff against a base branch.
+Runs a read-only Codex review on your current uncommitted changes or branch diff against a base branch. Non-English conversations automatically match the user's language, and `--lang <language>` overrides it explicitly.
 
 ```text
 /codex-review
 /codex-review --base main
+/codex-review --lang zh-CN
 /codex-review --background
 /codex-review --wait
 ```
 
 ### `/codex-adversarial-review`
 
-Runs a steerable read-only review that challenges design choices, tradeoffs, hidden assumptions, and failure modes. Uses the same target flags as `/codex-review` and accepts custom focus text.
+Runs a steerable read-only review that challenges design choices, tradeoffs, hidden assumptions, and failure modes. Uses the same target and language flags (`--base`, `--scope`, `--lang`) as `/codex-review` and accepts custom focus text.
 
 ```text
 /codex-adversarial-review
 /codex-adversarial-review --base main challenge whether this was the right caching and retry design
-/codex-adversarial-review --background look for race conditions and question the chosen approach
+/codex-adversarial-review --lang zh-CN --background look for race conditions and question the chosen approach
 ```
 
 ### `/codex-rescue`
