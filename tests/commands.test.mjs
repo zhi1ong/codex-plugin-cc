@@ -59,19 +59,23 @@ test("skills expose exactly the 7 user-facing slash commands with matching front
   }
 });
 
-test("review skills enforce review-only behavior and use Antigravity tools", () => {
+test("review skills default to background, verify findings before asking to fix, and use Antigravity tools", () => {
   for (const skill of ["codex-review", "codex-adversarial-review"]) {
     const content = read(path.join("skills", skill, "SKILL.md"));
     const fm = parseFrontmatter(content);
     assert.match(fm, /^disable-model-invocation:\s*true$/m);
-    assert.match(content, /review-only/i);
-    assert.match(content, /ask_question/);
+    assert.match(fm, /background by default/i);
+    assert.match(content, /strictly \*\*read-only\*\*/i);
+    assert.match(content, /Background flow \(default\)/);
+    assert.match(content, /Before launching the review, do \*\*not\*\* call `ask_question`/);
+    assert.match(content, /Post-review verification & handoff/);
+    assert.match(content, /is_multi_select: true/);
     assert.match(content, /run_command/);
-    assert.match(content, /git status --short --untracked-files=all/);
-    assert.match(content, /git diff --shortstat/);
+    assert.match(content, /--wait/);
+    assert.match(content, /--background/);
     assert.match(content, /--lang/);
     assert.match(content, /verbatim/i);
-    assert.match(content, /Do \*\*not\*\* fix issues/i);
+    assert.match(content, /do \*\*not\*\* edit files/i);
   }
 });
 
@@ -96,7 +100,9 @@ test("codex-rescue skill and subagent use Antigravity native delegation", () => 
   assert.doesNotMatch(agentFm, /\bsonnet\b/);
   assert.doesNotMatch(agent, /CLAUDE_PLUGIN_ROOT/);
 
-  assert.match(rules, /After presenting Codex review findings, STOP/i);
+  assert.match(rules, /Never edit files, apply patches, or auto-fix review findings until the user explicitly chooses/i);
+  assert.match(rules, /Post-review verification & handoff/i);
+  assert.match(rules, /is_multi_select: true/);
   assert.match(rules, /\/codex-setup/);
 });
 

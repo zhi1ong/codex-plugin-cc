@@ -57,7 +57,7 @@ After installing, run `/codex-setup` in Antigravity to verify Codex CLI and auth
 
 ### `/codex-review`
 
-Runs a read-only Codex review on your current uncommitted changes or branch diff against a base branch. Non-English conversations automatically match the user's language, and `--lang <language>` overrides it explicitly.
+Runs a read-only Codex review on your current uncommitted changes or branch diff against a base branch (runs in the background by default; pass `--wait` to wait in the foreground). Non-English conversations automatically match the user's language, and `--lang <language>` overrides it explicitly. When findings are returned, Antigravity automatically verifies them against the code and asks which ones you want to fix before making any edits.
 
 ```text
 /codex-review
@@ -69,7 +69,7 @@ Runs a read-only Codex review on your current uncommitted changes or branch diff
 
 ### `/codex-adversarial-review`
 
-Runs a steerable read-only review that challenges design choices, tradeoffs, hidden assumptions, and failure modes. Uses the same target and language flags (`--base`, `--scope`, `--lang`) as `/codex-review` and accepts custom focus text.
+Runs a steerable read-only review that challenges design choices, tradeoffs, hidden assumptions, and failure modes (runs in the background by default; pass `--wait` to wait in the foreground). Uses the same target and language flags (`--base`, `--scope`, `--lang`) as `/codex-review` and accepts custom focus text. When findings are returned, Antigravity automatically verifies them against the code and asks which ones you want to fix before making any edits.
 
 ```text
 /codex-adversarial-review
